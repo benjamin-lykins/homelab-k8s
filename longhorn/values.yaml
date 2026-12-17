@@ -1,0 +1,21 @@
+# Values for the longhorn/longhorn chart (https://charts.longhorn.io).
+# Release: longhorn in namespace longhorn-system. Deploy with: ./deploy.sh longhorn
+
+defaultSettings:
+  # 3 matches the 3-node cluster, so one node can be lost without data loss.
+  defaultReplicaCount: 3
+  # Data lives on each node's root filesystem, not the leftover unmounted data
+  # disks on mf-095/mf-167 (see docs/longhorn.md).
+  defaultDataPath: /var/lib/longhorn
+
+persistence:
+  # Leave k3s's local-path as the default StorageClass; request Longhorn
+  # explicitly with storageClassName: longhorn.
+  defaultClass: false
+  defaultClassReplicaCount: 3
+
+defaultBackupStore:
+  # "longhorn-backups" NFS share on rasppi (see docs/rasppi.md). NFSv4 path:
+  # OMV exports /export as the v4 pseudo-root, so /export/longhorn-backups on
+  # the server is mounted as /longhorn-backups.
+  backupTarget: nfs://192.168.39.30:/longhorn-backups

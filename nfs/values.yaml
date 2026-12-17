@@ -1,0 +1,26 @@
+# Values for the csi-driver-nfs chart
+# (https://raw.githubusercontent.com/kubernetes-csi/csi-driver-nfs/master/charts).
+# Release: csi-driver-nfs in namespace kube-system. Deploy with: ./deploy.sh nfs
+
+storageClass:
+  create: true
+  name: nfs
+  annotations:
+    # local-path stays the cluster default.
+    storageclass.kubernetes.io/is-default-class: "false"
+  parameters:
+    # rasppi's wired NIC (see docs/rasppi.md).
+    server: 192.168.39.30
+    # NFSv4 path: OMV exports /export as the v4 pseudo-root (fsid=0), so the
+    # "k8s" shared folder (/export/k8s on the server) is mounted as /k8s. Each
+    # PV gets its own subdirectory under it.
+    share: /k8s
+    # On PV deletion, rename the directory to archived-<name> instead of
+    # removing it, so deleting a PVC by mistake loses no data. Clean up
+    # archived-* directories on the NAS by hand.
+    onDelete: archive
+  reclaimPolicy: Delete
+  volumeBindingMode: Immediate
+  mountOptions:
+    - nfsvers=4.2
+    - hard

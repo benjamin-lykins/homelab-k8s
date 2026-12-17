@@ -1,0 +1,11 @@
+apiVersion: v2
+name: otf
+description: >-
+  OTF (the otfd chart) plus its Postgres database, generated credentials and a
+  private-CA TLS certificate for the Traefik Ingress.
+type: application
+version: 0.1.0
+dependencies:
+  - name: otfd
+    version: 0.4.2
+    repository: https://leg100.github.io/otf-charts

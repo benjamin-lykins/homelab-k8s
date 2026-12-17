@@ -1,0 +1,6 @@
+dependencies:
+- name: otfd
+  repository: https://leg100.github.io/otf-charts
+  version: 0.4.2
+digest: sha256:a482ffad9d30c7ca53c5290c73dbf5b23e0eae5caa487833375a0d5d5d9d8b1c
+generated: "2026-12-16T21:01:22.099140865-05:00"

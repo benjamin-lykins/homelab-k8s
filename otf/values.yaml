@@ -1,0 +1,42 @@
+# Values for the local otf umbrella chart. Release: otfd in namespace otf.
+# Deploy with: ./deploy.sh otf
+#
+# The site-admin token is not here: it lives in the gitignored
+# otf/secrets.yaml (otfd.siteToken), which deploy.sh creates on first use.
+
+postgres:
+  image: postgres:17-alpine
+  # Longhorn: replicated, backed up to the NAS. Immutable once created.
+  storageClass: longhorn
+  storageSize: 5Gi
+
+tls:
+  # Validity of a newly generated CA / server certificate, in days. Existing
+  # certificates are kept as-is; see docs/otf.md for how to renew.
+  caDays: 3650
+  serverDays: 730
+
+# Values for the otfd subchart. otfd.hostname is also the TLS certificate's SAN.
+otfd:
+  hostname: otf.homelab.internal
+  database: postgres://otf-postgres.otf.svc:5432/otf?sslmode=disable
+  databaseUsernameFromSecret:
+    name: otf-credentials
+    key: db-username
+  databasePasswordFromSecret:
+    name: otf-credentials
+    key: db-password
+  secretFromSecret:
+    name: otf-credentials
+    key: secret
+  # "terraform" or "tofu"
+  defaultEngine: terraform
+  ingress:
+    enabled: true
+    className: traefik
+    hosts:
+      - otf.homelab.internal
+    tls:
+      - hosts:
+          - otf.homelab.internal
+        secretName: otf-tls

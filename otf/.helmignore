@@ -1,0 +1,13 @@
+# Keep local credentials and leftovers out of the packaged chart (and so out
+# of the release Secret Helm stores in the cluster).
+homelab.yaml
+secrets.yaml
+ca.pem
+.terraform/
+.terraform.lock.hcl
+*.tf
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.example
+.gitignore

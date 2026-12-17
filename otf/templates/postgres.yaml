@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: otf-postgres
+  labels:
+    {{- include "otf.postgresLabels" . | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "otf.postgresLabels" . | nindent 4 }}
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: otf-postgres
+  labels:
+    {{- include "otf.postgresLabels" . | nindent 4 }}
+spec:
+  replicas: 1
+  serviceName: otf-postgres
+  selector:
+    matchLabels:
+      {{- include "otf.postgresLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "otf.postgresLabels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: postgres
+          image: {{ .Values.postgres.image }}
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: otf-credentials
+                  key: db-username
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: otf-credentials
+                  key: db-password
+            - name: POSTGRES_DB
+              value: otf
+            # Subdirectory so the volume's lost+found doesn't block initdb.
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+  # Immutable after creation: changing anything here means recreating the
+  # StatefulSet (the PVC and its data survive that).
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: {{ .Values.postgres.storageClass }}
+        resources:
+          requests:
+            storage: {{ .Values.postgres.storageSize }}
