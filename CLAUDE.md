@@ -4,9 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-Helm values and charts that install workloads onto a homelab Kubernetes cluster, deployed with
-plain `helm` via `./deploy.sh`. (Until 2026-12-16 this was Terraform; see git history.) One folder
-per component:
+Workloads installed onto a homelab Kubernetes cluster. Most components use Helm values and charts,
+deployed with plain `helm` via `./deploy.sh`; n8n uses Terraform. One folder per component:
 
 - `longhorn/` — `values.yaml` for the Longhorn chart, giving replicated block storage built from
   each node's local disk. See `docs/longhorn.md`.
@@ -15,6 +14,9 @@ per component:
 - `openbao/` — `values.yaml` for the OpenBao chart in **dev mode**: a single in-memory,
   auto-unsealed server (plus the agent injector and UI Service). All secrets are lost whenever the
   `openbao-0` pod restarts; the root token is `server.dev.devRootToken` (`root`).
+- `n8n/` — n8n as plain Kubernetes resources managed by Terraform: a single-replica Deployment on
+  SQLite with its data on a 5Gi `longhorn` PVC. The credential encryption key is kept in Terraform
+  state; losing the state while keeping the PVC makes stored credentials unreadable. See `docs/n8n.md`.
 - `otf/` — a local umbrella chart: the `otfd` chart (OTF, an open-source Terraform Cloud/Enterprise
   alternative) as a dependency, plus its own Postgres StatefulSet on a Longhorn PVC, generated
   credentials, and a private CA + server cert for the Traefik Ingress at
@@ -25,7 +27,7 @@ it was removed 2026-09-21 before it was ever successfully redeployed post cluste
 
 ## Commands
 
-From the repo root:
+For Helm components, from the repo root:
 
 ```
 ./deploy.sh <component>            # diff against the cluster (default)
@@ -35,20 +37,25 @@ helm lint otf -f otf/values.yaml   # lint the local chart
 ```
 
 Chart versions, release names and namespaces are pinned in `deploy.sh`; values live in each
-component's `values.yaml`. There is no test suite or CI — validate with `./deploy.sh <c> diff`.
+Helm component's `values.yaml`. There is no test suite or CI — validate with `./deploy.sh <c> diff`.
 After changing `otf/Chart.yaml` dependencies run `helm dependency update otf`.
+
+For n8n, run `terraform init`, `terraform validate` and `terraform plan` from `n8n/`;
+use `terraform apply` to deploy.
 
 ## Configuration
 
 - `homelab.yaml` (repo root, gitignored) is the kubeconfig `deploy.sh` uses (unless `KUBECONFIG`
   is set); it contains live cluster client-certificate credentials. Treat it, `otf/secrets.yaml`
-  and any leftover `terraform.tfstate*` as secrets — never print their contents or paste them
+  and `terraform.tfstate*` as secrets — never print their contents or paste them
   into commits, PRs, or chat. It must be regenerated from a live node
   (`/etc/rancher/k3s/k3s.yaml`, world-readable) after any cluster rebuild, with its `server:` field
   pointed at the control-plane VIP (`192.168.39.20`) instead of `127.0.0.1`.
 - `otf/secrets.yaml` (gitignored) holds OTF's site-admin token (`otfd.siteToken`); `deploy.sh`
   creates it on first use. All other OTF secrets are generated in-cluster by the chart (Helm
   `lookup` keeps them stable across upgrades) and annotated `helm.sh/resource-policy: keep`.
+- n8n defaults to `n8n/homelab.yaml` for its kubeconfig; its Terraform state contains the
+  encryption key and must be preserved alongside the PVC data.
 
 ## Underlying cluster
 
