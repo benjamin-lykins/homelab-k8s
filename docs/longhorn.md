@@ -1,20 +1,20 @@
 # Longhorn (replicated local-disk storage)
 
 Distributed block storage built from each node's local disk, deployed via the
-`longhorn/` Terraform component (`helm_release.longhorn`, chart
-`longhorn/longhorn`). Gives replicated PersistentVolumes (default replica
+`longhorn/` component (Helm release `longhorn`, chart `longhorn/longhorn`,
+values in `longhorn/values.yaml`, deployed with `./deploy.sh longhorn apply`). Gives replicated PersistentVolumes (default replica
 count 3, one copy per node) so a PVC survives a single node going down,
 without any dedicated storage hardware.
 
 It runs alongside k3s's built-in `local-path-provisioner`, not in place of
 it — `local-path-provisioner` stays the default StorageClass
-(`persistence.defaultClass = false` in `longhorn/variables.tf`). Request
+(`persistence.defaultClass: false` in `longhorn/values.yaml`). Request
 Longhorn explicitly with `storageClassName: longhorn` on a PVC.
 
 ## Node prerequisite: `open-iscsi`
 
 Longhorn requires `open-iscsi` (specifically `iscsid` running) on every node
-to attach volumes; it is **not** installed by k3s or by this Terraform.
+to attach volumes; it is **not** installed by k3s or by this repo.
 Installed manually 2026-09-21 on all three nodes:
 
 ```
@@ -23,7 +23,7 @@ sudo systemctl enable --now iscsid
 ```
 
 This is host OS state, same category as the k3s install itself — not
-tracked by Terraform. **After any node rebuild (see cluster.md), this must
+tracked by this repo. **After any node rebuild (see cluster.md), this must
 be redone before Longhorn will work on that node again.**
 
 ## Storage layout: root filesystem, not the leftover data disks
@@ -73,6 +73,9 @@ RecurringJob of task `backup`.
   race between the three managers initialising settings, and it stopped once
   one of them won. It's expected on a fresh install, so don't chase it unless
   the restarts continue.
+- **2026-12-16:** management moved from Terraform to plain Helm
+  (`./deploy.sh`). The release was taken over as is; no changes to the
+  cluster.
 - Verified at install: all three Longhorn nodes Ready and Schedulable; a 1Gi
   PVC came up `healthy` with one replica per node; a snapshot and a backup to
   the NFS target completed (`state=Completed`) and showed up under
@@ -88,5 +91,4 @@ kubectl -n longhorn-system get backuptargets.longhorn.io   # AVAILABLE should be
 ```
 
 The Longhorn UI can be reached by port-forwarding the `longhorn-frontend`
-Service in `longhorn-system` — it isn't exposed via Ingress by this
-Terraform.
+Service in `longhorn-system` — it isn't exposed via Ingress by this repo.

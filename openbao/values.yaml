@@ -1,0 +1,17 @@
+# Values for the openbao/openbao chart (https://openbao.github.io/openbao-helm).
+# Release: openbao in namespace openbao. Deploy with: ./deploy.sh openbao
+
+server:
+  # Dev mode: single in-memory server, auto-initialized and unsealed, with a
+  # fixed root token. All data is lost when the openbao-0 pod restarts.
+  dev:
+    enabled: true
+    # Insecure by design; change it if the server is reachable by anything
+    # you don't trust.
+    devRootToken: root
+
+ui:
+  enabled: true
+
+injector:
+  enabled: true

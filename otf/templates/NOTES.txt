@@ -1,0 +1,4 @@
+OTF: https://{{ .Values.otfd.hostname }}
+
+Site-admin token: otfd.siteToken in otf/secrets.yaml
+Trust the CA:     kubectl -n {{ .Release.Namespace }} get secret otf-ca -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.pem

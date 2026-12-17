@@ -1,0 +1,15 @@
+# Cluster kubeconfig (client-certificate credentials)
+homelab.yaml
+
+# OTF site-admin token and CA certificate
+otf/secrets.yaml
+otf/ca.pem
+
+# Downloaded chart dependencies
+otf/charts/
+
+# Leftovers from the Terraform era
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
