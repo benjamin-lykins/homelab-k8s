@@ -1,0 +1,73 @@
+# Values for the local forgejo umbrella chart. Release: forgejo in namespace
+# forgejo. Deploy with: ./deploy.sh forgejo
+#
+# The admin password is not here: it is generated in-cluster into Secret
+# forgejo-admin (see docs/forgejo.md).
+
+# Also the TLS certificate's SAN; must match forgejo.ingress and ROOT_URL below.
+hostname: forgejo.homelab.internal
+
+admin:
+  # "admin" is reserved by Forgejo, so it can't be used.
+  username: forgejo_admin
+
+tls:
+  # Validity of a newly generated CA / server certificate, in days. Existing
+  # certificates are kept as-is; see docs/forgejo.md for how to renew.
+  caDays: 3650
+  serverDays: 730
+
+# Values for the upstream forgejo subchart.
+forgejo:
+  # Single replica: SQLite and the level queue live on the RWO volume.
+  strategy:
+    type: Recreate
+
+  persistence:
+    enabled: true
+    claimName: forgejo-data
+    # Longhorn: replicated, backed up to the NAS. Holds repos and the SQLite DB.
+    storageClass: longhorn
+    size: 10Gi
+
+  service:
+    ssh:
+      # Exposed on every node's IP by k3s ServiceLB. Port 22 is taken by the
+      # nodes' own sshd, so git-over-SSH uses 2222 (the rootless image's port).
+      type: LoadBalancer
+      port: 2222
+
+  ingress:
+    enabled: true
+    className: traefik
+    hosts:
+      - host: forgejo.homelab.internal
+        paths:
+          - path: /
+            pathType: Prefix
+    tls:
+      - hosts:
+          - forgejo.homelab.internal
+        secretName: forgejo-tls
+
+  gitea:
+    admin:
+      existingSecret: forgejo-admin
+      email: admin@homelab.internal
+      # Only used to create the account; later UI password changes stick.
+      passwordMode: initialOnlyNoReset
+    config:
+      APP_NAME: Forgejo (homelab)
+      server:
+        DOMAIN: forgejo.homelab.internal
+        ROOT_URL: https://forgejo.homelab.internal/
+        SSH_DOMAIN: forgejo.homelab.internal
+        SSH_PORT: 2222
+        SSH_LISTEN_PORT: 2222
+      database:
+        DB_TYPE: sqlite3
+      session:
+        # Survive pod restarts (the chart default is in-memory).
+        PROVIDER: db
+      service:
+        DISABLE_REGISTRATION: true

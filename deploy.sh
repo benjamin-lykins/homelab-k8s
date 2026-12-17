@@ -7,7 +7,7 @@
 #   apply     helm upgrade --install
 #   template  print the rendered manifests
 #
-# Components: longhorn, nfs, openbao, otf
+# Components: longhorn, nfs, openbao, otf, forgejo
 #
 # Uses ./homelab.yaml as the kubeconfig unless KUBECONFIG is already set.
 set -euo pipefail
@@ -50,6 +50,11 @@ case "$component" in
     fi
     values+=(-f "$secrets")
     [[ -d otf/charts ]] || helm dependency build otf >&2
+    ;;
+  forgejo)
+    release=forgejo; namespace=forgejo
+    chart=./forgejo; version=0.1.0
+    [[ -d forgejo/charts ]] || helm dependency build forgejo >&2
     ;;
   *)
     sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' >&2

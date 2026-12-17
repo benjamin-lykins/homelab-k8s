@@ -1,0 +1,12 @@
+apiVersion: v2
+name: forgejo
+description: >-
+  Forgejo (the upstream forgejo chart) on SQLite with a Longhorn PVC, plus a
+  generated admin account and a private-CA TLS certificate for the Traefik
+  Ingress.
+type: application
+version: 0.1.0
+dependencies:
+  - name: forgejo
+    version: 17.3.4
+    repository: oci://code.forgejo.org/forgejo-helm

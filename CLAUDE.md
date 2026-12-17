@@ -21,6 +21,10 @@ deployed with plain `helm` via `./deploy.sh`; n8n uses Terraform. One folder per
   alternative) as a dependency, plus its own Postgres StatefulSet on a Longhorn PVC, generated
   credentials, and a private CA + server cert for the Traefik Ingress at
   `https://otf.homelab.internal`. See `docs/otf.md`.
+- `forgejo/` — a local umbrella chart: the upstream `forgejo` chart (OCI, `code.forgejo.org`) as a
+  dependency on SQLite with a 10Gi `longhorn` PVC, plus a generated admin Secret and a private CA +
+  server cert for the Traefik Ingress at `https://forgejo.homelab.internal`; git-over-SSH on port
+  2222 of every node via ServiceLB. See `docs/forgejo.md`.
 
 (A previous `grafana/` component shipped telemetry to Grafana Cloud via the `k8s-monitoring` chart;
 it was removed 2026-09-21 before it was ever successfully redeployed post cluster-rebuild.)
@@ -38,7 +42,7 @@ helm lint otf -f otf/values.yaml   # lint the local chart
 
 Chart versions, release names and namespaces are pinned in `deploy.sh`; values live in each
 Helm component's `values.yaml`. There is no test suite or CI — validate with `./deploy.sh <c> diff`.
-After changing `otf/Chart.yaml` dependencies run `helm dependency update otf`.
+After changing `otf/Chart.yaml` or `forgejo/Chart.yaml` dependencies run `helm dependency update <component>`.
 
 For n8n, run `terraform init`, `terraform validate` and `terraform plan` from `n8n/`;
 use `terraform apply` to deploy.

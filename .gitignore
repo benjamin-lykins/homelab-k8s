@@ -7,9 +7,13 @@ otf/ca.pem
 
 # Downloaded chart dependencies
 otf/charts/
+forgejo/charts/
 
 # Leftovers from the Terraform era
 .terraform/
 *.tfstate
 *.tfstate.*
 *.tfvars
+
+# Forgejo CA certificate
+forgejo/ca.pem
